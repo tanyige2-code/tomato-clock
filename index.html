@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>极简番茄钟</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    :root {
+      --primary-color: #ff6b6b;
+      --bg-color: #f7f9fc;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: white;
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 300px;
+    }
+
+    h2 {
+      color: #333;
+      margin-bottom: 0.5rem;
+    }
+
+    .timer-display {
+      font-size: 4rem;
+      font-weight: bold;
+      color: var(--primary-color);
+      margin: 1rem 0;
+    }
+
+    .mode-label {
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 1.5rem;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    .btn-start {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-reset {
+      background: #e0e0e0;
+      color: #666;
+    }
+
+    button:hover {
+      opacity: 0.8;
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <div id="mode" class="mode-label">专注时间</div>
+    <div class="timer-display" id="timer">25:00</div>
+
+    <div class="controls">
+      <button class="btn-start" id="startBtn">开始</button>
+      <button class="btn-reset" id="resetBtn">重置</button>
+    </div>
+  </div>
+
+  <script>
+    let timeLeft = 25 * 60; // 初始25分钟
+    let timerId = null;
+    let isWorking = true;
+
+    const timerDisplay = document.getElementById('timer');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const modeLabel = document.getElementById('mode');
+
+    function updateDisplay() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      document.title = `(${timerDisplay.textContent}) 极简番茄钟`;
+    }
+
+    function toggleTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        startBtn.textContent = '开始';
+        startBtn.style.background = '#ff6b6b';
+      } else {
+        startBtn.textContent = '暂停';
+        startBtn.style.background = '#feb2b2';
+        timerId = setInterval(() => {
+          timeLeft--;
+          updateDisplay();
+          if (timeLeft <= 0) {
+            clearInterval(timerId);
+            alert(isWorking ? "干得漂亮！休息一下吧。" : "休息结束，准备开始？");
+            switchMode();
+          }
+        }, 1000);
+      }
+    }
+
+    function switchMode() {
+      isWorking = !isWorking;
+      timeLeft = isWorking ? 25 * 60 : 5 * 60;
+      modeLabel.textContent = isWorking ? "专注时间" : "休息时间";
+      modeLabel.style.color = isWorking ? "#ff6b6b" : "#48bb78";
+      timerId = null;
+      startBtn.textContent = '开始';
+      updateDisplay();
+    }
+
+    function resetTimer() {
+      clearInterval(timerId);
+      timerId = null;
+      isWorking = true;
+      timeLeft = 25 * 60;
+      modeLabel.textContent = "专注时间";
+      startBtn.textContent = '开始';
+      updateDisplay();
+    }
+
+    startBtn.addEventListener('click', toggleTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    updateDisplay();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('Service Worker 注册成功！'))
+        .catch((err) => console.log('注册失败：', err));
+    }
+  </script>
+  <script src="./my.js"></script>
+
+</body>
+
+</html>
